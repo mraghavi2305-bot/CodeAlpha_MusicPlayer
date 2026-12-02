@@ -243,6 +243,8 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .icon-button svg { width: 20px; height: 20px; fill: currentColor; }
 .icon-button:hover { color: var(--color-text); background: rgba(255,255,255,.06); transform: translateY(-1px); }
 .icon-button[aria-pressed="true"] { color: var(--color-accent); }
+.icon-button:disabled, .play-button:disabled { opacity: .4; cursor: not-allowed; }
+.icon-button:disabled:hover, .play-button:disabled:hover { transform: none; box-shadow: none; }
 .transport-button { color: #d7d8dc; }
 .transport-button svg { width: 22px; height: 22px; }
 .play-button { width: 54px; height: 54px; border-radius: 50%; background: var(--color-accent); color: #171a13; box-shadow: 0 5px 23px rgba(187,243,106,.14); }
@@ -282,6 +284,7 @@ kbd { display: inline-grid; min-width: 19px; height: 19px; padding: 0 4px; place
 .playlist-dot { width: 5px; height: 5px; }
 .playlist-column-head { display: flex; justify-content: space-between; margin: 34px 6px 9px; color: var(--color-subtle); font-size: .57rem; letter-spacing: .12em; }
 .track-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.empty-playlist { padding: 24px 10px; color: var(--color-muted); font-size: .8rem; text-align: center; }
 .track-row {
   display: grid;
   grid-template-columns: 31px minmax(0, 1fr) 46px;
