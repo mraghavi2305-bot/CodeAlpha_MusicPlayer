@@ -23,6 +23,30 @@ const songs = [
     artist: "Petit Biscuit",
     src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3",
     colors: ["#d9879c", "#74529a", "#201b35"]
+  },
+  {
+    title: "Northern Lights",
+    artist: "The Midnight",
+    src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3",
+    colors: ["#78a9c5", "#4b4d83", "#171b32"]
+  },
+  {
+    title: "Golden Hour",
+    artist: "Kacey Musgraves",
+    src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3",
+    colors: ["#e8b875", "#c56f6d", "#33263b"]
+  },
+  {
+    title: "Open Skies",
+    artist: "ODESZA",
+    src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3",
+    colors: ["#73b3a5", "#3f6e86", "#15212b"]
+  },
+  {
+    title: "Afterglow",
+    artist: "Luna Grey",
+    src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3",
+    colors: ["#ce8eaa", "#675b91", "#211d35"]
   }
 ];
 
@@ -58,7 +82,7 @@ function setRangeProgress(input, value) {
 
 function updatePlaylistDuration() {
   const totalSeconds = durationByIndex.reduce((total, duration) => total + (duration || 0), 0);
-  const hasDurations = durationByIndex.every((duration) => Number.isFinite(duration) && duration > 0);
+  const hasDurations = songs.length > 0 && durationByIndex.every((duration) => Number.isFinite(duration) && duration > 0);
   document.querySelector("#playlist-duration").textContent = hasDurations
     ? `${Math.round(totalSeconds / 60)} min`
     : "-- min";
@@ -78,6 +102,30 @@ function renderPlaylist() {
   trackList.replaceChildren();
   document.querySelector("#playlist-count").textContent = songs.length.toString().padStart(2, "0");
 
+  if (songs.length === 0) {
+    const emptyRow = document.createElement("li");
+    emptyRow.className = "empty-playlist";
+    emptyRow.textContent = "No tracks available.";
+    trackList.append(emptyRow);
+    document.querySelector("#track-title").textContent = "No tracks available";
+    document.querySelector("#track-artist").textContent = "Add songs to your playlist";
+    document.querySelector("#cover-index").textContent = "00 / 00";
+    document.querySelector("#cover-art").style.setProperty("--cover-a", "#34363d");
+    document.querySelector("#cover-art").style.setProperty("--cover-b", "#262830");
+    document.querySelector("#cover-art").style.setProperty("--cover-c", "#17181d");
+    playButton.disabled = true;
+    document.querySelector("#previous-button").disabled = true;
+    document.querySelector("#next-button").disabled = true;
+    seekSlider.disabled = true;
+    updatePlaybackState();
+    updatePlaylistDuration();
+    return;
+  }
+
+  playButton.disabled = false;
+  document.querySelector("#previous-button").disabled = false;
+  document.querySelector("#next-button").disabled = false;
+  seekSlider.disabled = false;
   songs.forEach((song, index) => {
     const row = document.createElement("li");
     row.className = "track-row";
@@ -156,6 +204,7 @@ function cacheSongDurations() {
 
 /* Track selection and transport */
 function updateCover() {
+  if (songs.length === 0) return;
   const colors = songs[currentIndex].colors;
   const cover = document.querySelector("#cover-art");
   cover.style.setProperty("--cover-a", colors[0]);
@@ -166,6 +215,16 @@ function updateCover() {
 }
 
 function loadSong(index, shouldPlay) {
+  if (songs.length === 0) {
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+    document.querySelector("#track-title").textContent = "No tracks available";
+    document.querySelector("#track-artist").textContent = "Add songs to your playlist";
+    document.querySelector("#cover-index").textContent = "00 / 00";
+    updatePlaybackState();
+    return;
+  }
   if (index < 0 || index >= songs.length) return;
   currentIndex = index;
   audio.src = songs[index].src;
@@ -187,6 +246,7 @@ function loadSong(index, shouldPlay) {
 }
 
 function playSong() {
+  if (songs.length === 0) return;
   clearError();
   const playRequest = audio.play();
   if (playRequest && typeof playRequest.catch === "function") {
@@ -216,6 +276,7 @@ function togglePlayback() {
 }
 
 function goToNext() {
+  if (songs.length === 0) return;
   if (isShuffleEnabled && songs.length > 1) {
     let nextIndex = currentIndex;
     while (nextIndex === currentIndex) nextIndex = Math.floor(Math.random() * songs.length);
@@ -232,6 +293,7 @@ function goToNext() {
 }
 
 function goToPrevious() {
+  if (songs.length === 0) return;
   if (audio.currentTime > 3) {
     audio.currentTime = 0;
     return;
@@ -286,16 +348,7 @@ audio.addEventListener("durationchange", updateTimeDisplay);
 audio.addEventListener("play", updatePlaybackState);
 audio.addEventListener("pause", updatePlaybackState);
 audio.addEventListener("ended", () => {
-  if (isRepeatEnabled) {
-    audio.currentTime = 0;
-    playSong();
-  } else if (isShuffleEnabled || currentIndex < songs.length - 1) {
-    goToNext();
-  } else {
-    audio.currentTime = 0;
-    updateTimeDisplay();
-    updatePlaybackState();
-  }
+  goToNext();
 });
 audio.addEventListener("error", () => {
   if (audio.error && audio.error.code !== MediaError.MEDIA_ERR_ABORTED) {
@@ -312,11 +365,13 @@ document.querySelector("#shuffle-button").addEventListener("click", (event) => {
   isShuffleEnabled = !isShuffleEnabled;
   event.currentTarget.setAttribute("aria-pressed", String(isShuffleEnabled));
   event.currentTarget.setAttribute("aria-label", isShuffleEnabled ? "Disable shuffle" : "Enable shuffle");
+  event.currentTarget.title = isShuffleEnabled ? "Shuffle on" : "Shuffle";
 });
 document.querySelector("#repeat-button").addEventListener("click", (event) => {
   isRepeatEnabled = !isRepeatEnabled;
   event.currentTarget.setAttribute("aria-pressed", String(isRepeatEnabled));
   event.currentTarget.setAttribute("aria-label", isRepeatEnabled ? "Disable repeat" : "Enable repeat");
+  event.currentTarget.title = isRepeatEnabled ? "Repeat on" : "Repeat";
 });
 seekSlider.addEventListener("input", () => {
   isSeeking = true;
@@ -354,8 +409,8 @@ document.querySelector("#dismiss-error").addEventListener("click", clearError);
 /* Keyboard shortcuts, excluding editable controls */
 document.addEventListener("keydown", (event) => {
   const target = event.target;
-  const isEditable = target instanceof HTMLElement &&
-    (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(target.tagName));
+  const isEditable = target instanceof Element &&
+    (target.isContentEditable || target.closest("input, textarea, select, button, a, [contenteditable='true'], [contenteditable='']"));
   if (isEditable || event.altKey || event.ctrlKey || event.metaKey) return;
 
   if (event.code === "Space") {
